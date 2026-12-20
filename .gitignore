@@ -1,0 +1,11 @@
+.omega/*
+!.omega/first-run.json
+!.omega/first-run-evidence.json
+!.omega/framework/
+node_modules/
+dist/
+.env
+state/checkpoint.json
+state/checkpoint.json.tmp
+state/omega-memory.json
+runs/*.log

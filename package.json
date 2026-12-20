@@ -1,0 +1,32 @@
+{
+  "name": "nightwatch-qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "tsx src/index.ts",
+    "overnight": "tsx src/index.ts --duration-hours=6",
+    "quick-test": "tsx src/index.ts --quick-test",
+    "typecheck": "tsc --noEmit",
+    "test:sample": "vitest run --config sample-app/vitest.config.ts",
+    "validate": "omega validate --spec omega.agent.json --json",
+    "workflow": "omega workflow run omega.workflow.json --input \"hello\" --json",
+    "framework": "omega framework check .omega/framework/nightwatch-qa/omega.framework.json --json",
+    "check:scaffold": "tsx scripts/check-scaffold.ts",
+    "prepack": "npm run check:scaffold"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.8.0",
+    "@future-agi/omega-memory": "^1.8.0",
+    "@future-agi/omega-sdk": "^1.8.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "@typescript-eslint/eslint-plugin": "^8.58.2",
+    "@typescript-eslint/parser": "^8.58.2",
+    "eslint": "^10.2.1",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "candidates": [
+    {
+      "description": "Baseline candidate generated from a code-first Omega agent.",
+      "id": "nightwatch-qa-baseline",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "agentId": "nightwatch-qa",
+            "bundleId": "nightwatch-qa-framework",
+            "role": "baseline"
+          }
+        }
+      },
+      "spec": "../agents/nightwatch-qa.json"
+    }
+  ],
+  "constraints": {
+    "maxFailedScenarios": 0,
+    "maxFailedSuites": 0,
+    "minImprovement": 0,
+    "minScore": 1,
+    "requireAllPassed": true
+  },
+  "evalSuites": [
+    "../evals/nightwatch-qa-framework-nightwatch-qa-agent-eval.json"
+  ],
+  "id": "nightwatch-qa-framework-nightwatch-qa-agent-optimization",
+  "metadata": {
+    "omega": {
+      "framework": {
+        "agentId": "nightwatch-qa",
+        "bundleId": "nightwatch-qa-framework",
+        "optimizer": "agent"
+      }
+    }
+  }
+}
