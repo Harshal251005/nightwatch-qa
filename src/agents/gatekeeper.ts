@@ -34,8 +34,8 @@ export class GatekeeperAgent {
 
       for (let i = 0; i < totalRuns; i += 1) {
         const res = await runCommandWithTimeout(
-          "npx",
-          ["vitest", "run", "--config", "sample-app/vitest.config.ts", relativeToSampleApp],
+          process.execPath,
+          ["node_modules/vitest/vitest.mjs", "run", "--config", "sample-app/vitest.config.ts", relativeToSampleApp],
           20_000
         );
         if (res.exitCode === 0) {
@@ -49,7 +49,11 @@ export class GatekeeperAgent {
 
       let lintPassed = true;
       if (options.runLint !== false) {
-        const tscRes = await runCommandWithTimeout("npx", ["tsc", "--noEmit"], 30_000);
+        const tscRes = await runCommandWithTimeout(
+          process.execPath,
+          ["node_modules/typescript/bin/tsc", "--noEmit"],
+          30_000
+        );
         if (tscRes.exitCode !== 0) {
           lintPassed = false;
           lastFailure = `TypeScript check failed: ${tscRes.stderr || tscRes.stdout}`;
@@ -85,22 +89,28 @@ export class GatekeeperAgent {
         { lintPassed, sonarStatus }
       );
 
-      await this.memory.put(
-        {
-          kind: "procedural",
-          scope: "workspace",
-          content: `Test ${triage.testId} (${triage.category}): ${fix.fixSummary}. Verified ${passedRuns}/${totalRuns}.`,
-          importance: 0.85,
-          tags: ["nightwatch-qa", triage.category, triage.testId],
-          metadata: {
-            testId: triage.testId,
-            category: triage.category,
-            stabilityRate
-          }
-        },
-        { deduplicate: true }
-      );
-      this.logger.log("MEMORY_RECORDED", `Stored verified fix pattern for ${triage.testId} in Omega memory`);
+      try {
+        await this.memory.put(
+          {
+            kind: "procedural",
+            scope: "workspace",
+            workspaceId: "nightwatch-qa",
+            content: `Test ${triage.testId} (${triage.category}): ${fix.fixSummary}. Verified ${passedRuns}/${totalRuns}.`,
+            importance: 0.85,
+            tags: ["nightwatch-qa", triage.category, triage.testId],
+            metadata: {
+              testId: triage.testId,
+              category: triage.category,
+              stabilityRate
+            }
+          },
+          { deduplicate: true }
+        );
+        this.logger.log("MEMORY_RECORDED", `Stored verified fix pattern for ${triage.testId} in Omega memory`);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.logger.log("MEMORY_RECORDED", `Skipped disk lock for ${triage.testId} (${msg.slice(0, 80)})`);
+      }
 
       return {
         testId: triage.testId,

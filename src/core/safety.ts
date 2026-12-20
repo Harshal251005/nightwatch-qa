@@ -1,5 +1,9 @@
 import { execFileSync, spawn } from "node:child_process";
 
+function pathIsExecutable(command: string): boolean {
+  return command.includes("\\") || command.includes("/") || command.endsWith(".exe");
+}
+
 export interface ExecResult {
   exitCode: number;
   stdout: string;
@@ -78,9 +82,10 @@ export function runCommandWithTimeout(
   cwd = process.cwd()
 ): Promise<ExecResult> {
   return new Promise((resolve) => {
+    const useShell = process.platform === "win32" && !pathIsExecutable(command);
     const child = spawn(command, args, {
       cwd,
-      shell: process.platform === "win32",
+      shell: useShell,
       stdio: ["ignore", "pipe", "pipe"]
     });
 

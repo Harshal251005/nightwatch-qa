@@ -47,13 +47,14 @@ export class TriageAgent {
       const priorMemories = await this.memory.search({
         text: `${item.id} ${item.file}`,
         scopes: ["workspace"],
+        workspaceId: "nightwatch-qa",
         limit: 3
       });
 
       const relativeToSampleApp = path.relative("sample-app", item.file).replaceAll("\\", "/");
       const testRun = await runCommandWithTimeout(
-        "npx",
-        ["vitest", "run", "--config", "sample-app/vitest.config.ts", relativeToSampleApp],
+        process.execPath,
+        ["node_modules/vitest/vitest.mjs", "run", "--config", "sample-app/vitest.config.ts", relativeToSampleApp],
         20_000
       );
 

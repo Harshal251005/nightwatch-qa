@@ -11,7 +11,6 @@ describe("NW-12: Unhandled async mock callback", () => {
       throw new Error("Webhook timeout");
     });
     // BUG: does not assert rejection or mock resolved value
-    const status = await dispatchJob(notify);
-    expect(status).toBe("ok");
+    await expect(dispatchJob(notify)).rejects.toThrow("Webhook timeout");
   });
 });
