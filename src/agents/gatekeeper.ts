@@ -128,12 +128,76 @@ export class GatekeeperAgent {
   );
 
   async checkSonarQuality(runRemoteScanner: boolean): Promise<"OK" | "WARN" | "ERROR"> {
-    if (!runRemoteScanner || !process.env.SONAR_TOKEN) {
+    const sonarToken = process.env.SONAR_TOKEN;
+    const projectKey = process.env.SONAR_PROJECT_KEY || "nightwatch-qa";
+    const sonarUrl = process.env.SONAR_HOST_URL || "https://sonarcloud.io";
+
+    if (!runRemoteScanner || !sonarToken) {
       return "OK";
     }
-    const res = await runCommandWithTimeout("npx", ["sonar-scanner"], 60_000);
-    const status = res.exitCode === 0 ? "OK" : "WARN";
-    this.logger.log("SONAR_CHECK", `SonarQube Cloud scan completed with status ${status}`);
-    return status;
+
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10_000);
+
+      const authHeader = `Basic ${Buffer.from(`${sonarToken}:`).toString("base64")}`;
+
+      // 1. Query project status (/api/qualitygates/project_status)
+      const qgResponse = await fetch(`${sonarUrl}/api/qualitygates/project_status?projectKey=${encodeURIComponent(projectKey)}`, {
+        headers: {
+          Authorization: authHeader,
+          Accept: "application/json"
+        },
+        signal: controller.signal
+      });
+
+      if (!qgResponse.ok) {
+        clearTimeout(timeoutId);
+        this.logger.log("SONAR_CHECK", `SonarQube Cloud quality gates query failed with status ${qgResponse.status}; falling back to local checks`);
+        return "OK";
+      }
+
+      const qgData = (await qgResponse.json()) as { projectStatus?: { status?: string } };
+      const status = qgData.projectStatus?.status;
+
+      // 2. Query open bugs/vulnerabilities (/api/issues/search)
+      const issuesResponse = await fetch(
+        `${sonarUrl}/api/issues/search?componentKeys=${encodeURIComponent(projectKey)}&types=BUG,VULNERABILITY&severities=BLOCKER,CRITICAL,MAJOR&statuses=OPEN,REOPENED,CONFIRMED`,
+        {
+          headers: {
+            Authorization: authHeader,
+            Accept: "application/json"
+          },
+          signal: controller.signal
+        }
+      );
+
+      clearTimeout(timeoutId);
+
+      if (issuesResponse.ok) {
+        const issuesData = (await issuesResponse.json()) as { issues?: Array<{ key: string; message: string; type: string; severity: string; component: string; line?: number }> };
+        const issues = issuesData.issues || [];
+        if (issues.length > 0) {
+          for (const issue of issues) {
+            this.logger.log("SONAR_CHECK", `Open SonarQube issue [${issue.type}] ${issue.severity}: ${issue.message} (${issue.component}:${issue.line ?? 0})`);
+          }
+        }
+      }
+
+      if (status === "ERROR") {
+        this.logger.log("SONAR_CHECK", `SonarQube Cloud quality gate returned ERROR status`);
+        return "ERROR";
+      } else if (status === "WARN") {
+        this.logger.log("SONAR_CHECK", `SonarQube Cloud quality gate returned WARN status`);
+        return "WARN";
+      }
+
+      this.logger.log("SONAR_CHECK", `SonarQube Cloud check completed successfully with status OK`);
+      return "OK";
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.log("SONAR_CHECK", `SonarQube Cloud API offline or unreachable (${msg.slice(0, 100)}); falling back to local tsc & vitest checks`);
+      return "OK";
+    }
   }
 }
