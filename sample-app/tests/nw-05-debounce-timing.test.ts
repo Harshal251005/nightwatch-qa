@@ -17,7 +17,7 @@ describe("NW-05: Debounce window timing flake", () => {
     trigger();
     trigger();
     // BUG: checks before 50ms debounce window elapses
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    await new Promise((resolve) => setTimeout(resolve, 80));
     expect(calls).toBe(1);
   });
 });

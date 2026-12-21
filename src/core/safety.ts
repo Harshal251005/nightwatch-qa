@@ -1,4 +1,56 @@
 import { execFileSync, spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import path from "node:path";
+
+function resolveAbsoluteCommand(command: string): string {
+  if (command.includes("/") || command.includes("\\")) {
+    return command;
+  }
+
+  const isWin = process.platform === "win32";
+  const fixedDirs = isWin
+    ? [
+        "C:\\Program Files\\Git\\cmd",
+        "C:\\Program Files\\Git\\bin",
+        "C:\\Program Files\\nodejs",
+        "C:\\Windows\\system32",
+        "C:\\Windows"
+      ]
+    : ["/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin"];
+
+  const extensions = isWin ? [".exe", ".cmd", ".bat", ""] : [""];
+
+  for (const dir of fixedDirs) {
+    for (const ext of extensions) {
+      const fullPath = path.join(dir, `${command}${ext}`);
+      if (existsSync(fullPath)) {
+        return fullPath;
+      }
+    }
+  }
+
+  if (command === "node") {
+    return process.execPath;
+  }
+
+  return command;
+}
+
+function getSanitizedEnv(): NodeJS.ProcessEnv {
+  const isWin = process.platform === "win32";
+  const fixedPath = isWin
+    ? "C:\\Program Files\\Git\\cmd;C:\\Program Files\\nodejs;C:\\Windows\\system32;C:\\Windows"
+    : "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin";
+
+  return {
+    ...process.env,
+    PATH: fixedPath
+  };
+}
+
+function pathIsExecutable(command: string): boolean {
+  return command.includes("\\") || command.includes("/") || command.endsWith(".exe");
+}
 
 export interface ExecResult {
   exitCode: number;
@@ -11,10 +63,12 @@ const PROTECTED_BRANCHES = new Set(["main", "master"]);
 
 export function getCurrentBranch(cwd = process.cwd()): string {
   try {
-    return execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
+    const gitPath = resolveAbsoluteCommand("git");
+    return execFileSync(gitPath, ["rev-parse", "--abbrev-ref", "HEAD"], {
       cwd,
       encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"]
+      stdio: ["ignore", "pipe", "pipe"],
+      env: getSanitizedEnv()
     }).trim();
   } catch {
     return "unknown";
@@ -30,11 +84,13 @@ export function ensureFeatureBranch(
     return { branch: current, switched: false };
   }
 
+  const gitPath = resolveAbsoluteCommand("git");
   const branchExists = (() => {
     try {
-      execFileSync("git", ["rev-parse", "--verify", targetBranch], {
+      execFileSync(gitPath, ["rev-parse", "--verify", targetBranch], {
         cwd,
-        stdio: "ignore"
+        stdio: "ignore",
+        env: getSanitizedEnv()
       });
       return true;
     } catch {
@@ -43,9 +99,9 @@ export function ensureFeatureBranch(
   })();
 
   if (branchExists) {
-    execFileSync("git", ["checkout", targetBranch], { cwd, stdio: "pipe" });
+    execFileSync(gitPath, ["checkout", targetBranch], { cwd, stdio: "pipe", env: getSanitizedEnv() });
   } else {
-    execFileSync("git", ["checkout", "-b", targetBranch], { cwd, stdio: "pipe" });
+    execFileSync(gitPath, ["checkout", "-b", targetBranch], { cwd, stdio: "pipe", env: getSanitizedEnv() });
   }
 
   const after = getCurrentBranch(cwd);
@@ -61,9 +117,11 @@ export function rollbackFile(filePath: string, cwd = process.cwd()): boolean {
     throw new Error(`Refusing git checkout rollback on protected branch '${current}'.`);
   }
   try {
-    execFileSync("git", ["checkout", "--", filePath], {
+    const gitPath = resolveAbsoluteCommand("git");
+    execFileSync(gitPath, ["checkout", "--", filePath], {
       cwd,
-      stdio: ["ignore", "pipe", "pipe"]
+      stdio: ["ignore", "pipe", "pipe"],
+      env: getSanitizedEnv()
     });
     return true;
   } catch {
@@ -78,10 +136,13 @@ export function runCommandWithTimeout(
   cwd = process.cwd()
 ): Promise<ExecResult> {
   return new Promise((resolve) => {
-    const child = spawn(command, args, {
+    const absCommand = resolveAbsoluteCommand(command);
+    const useShell = process.platform === "win32" && !pathIsExecutable(command);
+    const child = spawn(absCommand, args, {
       cwd,
-      shell: process.platform === "win32",
-      stdio: ["ignore", "pipe", "pipe"]
+      shell: useShell,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: getSanitizedEnv()
     });
 
     let stdout = "";

@@ -20,6 +20,7 @@ export class ReporterAgent {
     const startedMs = Date.parse(state.startedAt);
     const updatedMs = Date.parse(state.updatedAt);
     const durationSec = Math.max(0, Math.round((updatedMs - startedMs) / 1000));
+    const durationFormatted = this.formatDuration(durationSec);
     const records = Object.values(state.results).sort((a, b) => a.id.localeCompare(b.id));
 
     const passedCount = records.filter((r) => r.gateStatus === "PASSED").length;
@@ -49,14 +50,25 @@ Generated: \`${new Date().toISOString()}\`
 | --- | --- |
 | Run ID | \`${state.runId}\` |
 | Git Branch | \`${state.branch}\` |
-| Run Duration | ${this.formatDuration(durationSec)} |
+| Start Timestamp (ISO) | \`${state.startedAt}\` |
+| End Timestamp (ISO) | \`${state.updatedAt}\` |
+| Run Duration | ${durationFormatted} (${durationSec}s) |
 | Total Cycles | ${state.cycle} |
-| Total Checkpoints | ${state.totalCheckpoints} |
+| Total Checkpoints Saved | ${state.totalCheckpoints} |
 | Resume Count | ${state.resumeCount} |
 | Tests Passed / Total | ${passedCount} / ${records.length} |
 | Rollbacks Triggered | ${failedCount} |
 | Average Stability Rate | ${avgStability}% |
-| SonarQube Quality Gate | **${sonarStatus}** (0 bugs / 0 vulnerabilities target) |
+
+## SonarQube Quality Gate
+
+- **Status:** \`${sonarStatus}\`
+- **Project Key:** \`nightwatch-qa\`
+- **Target:** 0 bugs / 0 vulnerabilities
+
+## Needs Human Review
+
+${reviewSection}
 
 ## Test Remediation Table
 
@@ -71,16 +83,12 @@ ${rows || "| - | No tests processed yet | - | - | PENDING |"}
 
 - **Branch:** \`${state.branch}\`
 - **Tests Stabilized:** ${passedCount}/${records.length} (${avgStability}% avg stability across 5x verification runs)
-- **Checkpoints Recorded:** ${state.totalCheckpoints} (resumed ${state.resumeCount} time(s))
+- **Checkpoints Saved:** ${state.totalCheckpoints} (Resumed ${state.resumeCount} time(s))
 - **SonarQube Quality Gate:** ${sonarStatus}
 
 ### Key Fixes
 ${records.map((r) => `- \`${r.id}\`: ${r.fixApplied} (${r.stabilityRate}%)`).join("\n")}
 \`\`\`
-
-## Next Manual Review Items
-
-${reviewSection}
 `;
 
     writeFileSync(this.reportPath, md, "utf8");

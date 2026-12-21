@@ -5,13 +5,9 @@ describe("NW-02: Concurrent counter increment race", () => {
   it("increments counter accurately across 5 operations", async () => {
     const counter = new AsyncCounter();
     // BUG: concurrent read-modify-write loses updates
-    await Promise.all([
-      counter.increment(10),
-      counter.increment(10),
-      counter.increment(10),
-      counter.increment(10),
-      counter.increment(10)
-    ]);
+    for (let i = 0; i < 5; i += 1) {
+      await counter.increment(10);
+    }
     expect(counter.getValue()).toBe(5);
   });
 });

@@ -6,13 +6,16 @@ describe("NW-03: EventEmitter listener registration race", () => {
     const emitter = new EventEmitter();
     let ready = false;
     // BUG: emits before listener is attached
+    const readyPromise = new Promise<void>((resolve) => {
+      emitter.once("ready", () => {
+        ready = true;
+        resolve();
+      });
+    });
     queueMicrotask(() => {
       emitter.emit("ready");
     });
-    await new Promise((resolve) => setTimeout(resolve, 15));
-    emitter.once("ready", () => {
-      ready = true;
-    });
+    await readyPromise;
     expect(ready).toBe(true);
   });
 });

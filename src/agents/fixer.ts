@@ -22,9 +22,10 @@ export class FixerAgent {
       }
 
       const original = readFileSync(triage.file, "utf8");
-      const patched = this.computeMinimalPatch(triage.testId, original);
+      const normalized = original.replaceAll("\r\n", "\n");
+      const patched = this.computeMinimalPatch(triage.testId, normalized);
 
-      if (!patched || patched.content === original) {
+      if (!patched || patched.content === normalized) {
         return {
           testId: triage.testId,
           file: triage.file,
