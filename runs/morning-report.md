@@ -1,6 +1,6 @@
 # NightWatch QA — Morning Shift Report
 
-Generated: `2026-12-20T08:37:22.652Z`
+Generated: `2026-12-22T00:10:31.638Z`
 
 ## Run Summary
 
@@ -8,14 +8,25 @@ Generated: `2026-12-20T08:37:22.652Z`
 | --- | --- |
 | Run ID | `nw-b31bf05a` |
 | Git Branch | `nightshift/auto-fix` |
-| Run Duration | 0h 3m 45s |
-| Total Cycles | 1 |
-| Total Checkpoints | 25 |
-| Resume Count | 0 |
-| Tests Passed / Total | 12 / 12 |
+| Start Timestamp (ISO) | `2026-12-20T08:33:37.602Z` |
+| End Timestamp (ISO) | `2026-12-22T00:10:31.632Z` |
+| Run Duration | 39h 36m 54s (142614s) |
+| Total Cycles | 91 |
+| Total Checkpoints Saved | 2458 |
+| Resume Count | 1 |
+| Tests Passed / Total | 13 / 13 |
 | Rollbacks Triggered | 0 |
 | Average Stability Rate | 100% |
-| SonarQube Quality Gate | **OK** (0 bugs / 0 vulnerabilities target) |
+
+## SonarQube Quality Gate
+
+- **Status:** `OK`
+- **Project Key:** `nightwatch-qa`
+- **Target:** 0 bugs / 0 vulnerabilities
+
+## Needs Human Review
+
+- None — all queued flaky tests passed 5x stability verification and TypeScript/lint gates.
 
 ## Test Remediation Table
 
@@ -33,6 +44,7 @@ Generated: `2026-12-20T08:37:22.652Z`
 | NW-10 | Unhandled mock rejection (ECONNRESET) without rejects assertion | Replaced unhandled mock call with await expect(...).rejects.toThrow() | 100% (5/5) | PASSED |
 | NW-11 | vi.spyOn missing mockReturnValue(1500) and mockRestore() cleanup | Stubbed spy return value (1500) and restored mock in finally block | 100% (5/5) | PASSED |
 | NW-12 | Async notifier mock throws unhandled 'Webhook timeout' rejection | Handled async notifier mock rejection with rejects.toThrow() | 100% (5/5) | PASSED |
+| NW-13 | Unawaited async cache write (void setDelayed) read before completion | No patch needed (already stabilized) | 100% (5/5) | PASSED |
 
 ## Copy-Pasteable PR Summary
 
@@ -40,8 +52,8 @@ Generated: `2026-12-20T08:37:22.652Z`
 ## NightWatch QA: Autonomous Flaky Test Remediation
 
 - **Branch:** `nightshift/auto-fix`
-- **Tests Stabilized:** 12/12 (100% avg stability across 5x verification runs)
-- **Checkpoints Recorded:** 25 (resumed 0 time(s))
+- **Tests Stabilized:** 13/13 (100% avg stability across 5x verification runs)
+- **Checkpoints Saved:** 2458 (Resumed 1 time(s))
 - **SonarQube Quality Gate:** OK
 
 ### Key Fixes
@@ -57,8 +69,5 @@ Generated: `2026-12-20T08:37:22.652Z`
 - `NW-10`: Replaced unhandled mock call with await expect(...).rejects.toThrow() (100%)
 - `NW-11`: Stubbed spy return value (1500) and restored mock in finally block (100%)
 - `NW-12`: Handled async notifier mock rejection with rejects.toThrow() (100%)
+- `NW-13`: No patch needed (already stabilized) (100%)
 ```
-
-## Next Manual Review Items
-
-- None — all queued flaky tests passed 5x stability verification and TypeScript/lint gates.
